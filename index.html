@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11100e">
+<title>A.EYE - Turn your phone into a driver alertness monitor</title>
+<meta name="description" content="Try A.EYE on your own face: live eye and head tracking, a virtual wristband and a 3D hologram of the system.">
+<link rel="stylesheet" href="css/style.css">
+<script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="index.html">A<span>.</span>EYE</a>
+  <nav><a href="#try">Try it</a><a href="#band">Wristband</a><a href="#holo">Hologram</a><a href="#about">About</a></nav>
+</header>
+
+<main>
+
+  <section class="hero">
+    <p class="eyebrow">Youth Ideathon prototype</p>
+    <h1>Your phone is the driver monitor.</h1>
+    <p class="lead">Start the front camera and A.EYE tracks your eyes and head the way the real system does. Close your eyes, look away, tap the virtual wristband, and watch the alerts escalate.</p>
+    <div class="actions">
+      <button id="startBtn" class="btn primary" type="button">Start camera demo</button>
+      <button id="manualBtn" class="btn" type="button">No camera? Use manual mode</button>
+    </div>
+    <p class="fine">Your video is processed on this phone and is never uploaded. Not a certified safety system.</p>
+  </section>
+
+  <section id="try" class="block">
+    <h2>1. The camera side</h2>
+    <div class="try-grid">
+      <div class="viewer">
+        <div class="video-wrap" id="videoWrap">
+          <video id="video" playsinline muted autoplay></video>
+          <canvas id="overlay"></canvas>
+          <div class="stage-msg" id="stageMsg">Camera is off</div>
+          <div class="flash" id="flash" data-level="0"></div>
+        </div>
+        <div class="manual" id="manualPad" hidden>
+          <p class="fine">Manual mode feeds the same decision logic with simulated eye and head signals. Press and hold:</p>
+          <div class="manual-btns">
+            <button class="btn hold" data-hold="eyes" type="button">Hold: close eyes</button>
+            <button class="btn hold" data-hold="away" type="button">Hold: look away</button>
+            <button class="btn hold" data-hold="down" type="button">Hold: look down</button>
+            <button class="btn hold" data-hold="noface" type="button">Hold: leave the seat</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="readout">
+        <div class="state-card" id="stateCard" data-level="0">
+          <div class="state-name" id="stateName">Camera off</div>
+          <div class="state-sub" id="stateSub">Press start to begin</div>
+        </div>
+        <div class="ladder" id="ladder" aria-label="Alert level">
+          <span data-l="0">0</span><span data-l="1">1</span><span data-l="2">2</span><span data-l="3">3</span><span data-l="4">4</span>
+        </div>
+        <p class="band-says" id="bandSays">Wristband: silent</p>
+        <div class="banners" id="banners"></div>
+        <dl class="stats">
+          <div><dt>Eye openness (EAR)</dt><dd id="sEar">?</dd></div>
+          <div><dt>Closed-eye threshold</dt><dd id="sThr">?</dd></div>
+          <div><dt>Eyes closed for</dt><dd id="sClosed">0.0 s</dd></div>
+          <div><dt>Blinks per minute</dt><dd id="sBlinks">0</dd></div>
+          <div><dt>Eyes closed, last 60 s</dt><dd id="sPerclos">0%</dd></div>
+          <div><dt>Fatigue score</dt><dd id="sFatigue">12</dd></div>
+          <div><dt>Head turn / tilt</dt><dd id="sHead">?</dd></div>
+        </dl>
+        <div class="learn" id="learn">
+          <h3>It learns you</h3>
+          <div class="meter"><label>Open-eye samples <span id="lOpen">0 / 100</span></label><i id="lOpenBar"></i></div>
+          <div class="meter"><label>Blinks learned <span id="lBlink">0 / 8</span></label><i id="lBlinkBar"></i></div>
+          <p class="fine" id="lText">Your threshold starts at a default and becomes personal after 8 normal blinks.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings">
+      <fieldset>
+        <legend>Timing</legend>
+        <label><input type="radio" name="timing" value="demo" checked> Demo speed (timers 2&times; faster)</label>
+        <label><input type="radio" name="timing" value="real"> Real timings (1.5 s / 3 s / 6 s)</label>
+      </fieldset>
+      <fieldset>
+        <legend>Alerts on this phone</legend>
+        <label><input type="checkbox" id="optSound" checked> Sound</label>
+        <label><input type="checkbox" id="optVibrate" checked> Vibration (Android only)</label>
+      </fieldset>
+      <button class="btn" id="resetBtn" type="button">Reset learning</button>
+    </div>
+
+    <ul class="log" id="log" aria-live="polite"></ul>
+  </section>
+
+  <section id="band" class="block">
+    <h2>2. The wristband side</h2>
+    <p class="intro">In the real system an ESP32-C3 wristband sends these values over Wi-Fi. Here you set them yourself and use a virtual touch switch.</p>
+    <div class="band-grid">
+      <div class="tiles">
+        <div class="tile"><span class="tile-label">Heart rate</span><span class="tile-val" id="hrVal">72</span><span class="tile-unit">BPM</span><span class="tile-cap" id="hrCap">&nbsp;</span></div>
+        <div class="tile"><span class="tile-label">Blood oxygen</span><span class="tile-val" id="spVal">97</span><span class="tile-unit">%</span><span class="tile-cap" id="spCap">&nbsp;</span></div>
+        <div class="tile wide"><span class="tile-label">Your resting heart rate</span><span class="tile-cap" id="restCap">Learning from calm readings...</span></div>
+      </div>
+      <div class="controls">
+        <label class="switch"><input type="checkbox" id="worn" checked> Wristband on the wrist</label>
+        <label class="range">Heart rate <output id="hrOut">72</output> BPM<input type="range" id="hrSlider" min="30" max="190" value="72"></label>
+        <label class="range">Blood oxygen <output id="spOut">97</output> %<input type="range" id="spSlider" min="70" max="100" value="97"></label>
+        <div class="presets">
+          <button class="btn small" data-preset="normal" type="button">Normal</button>
+          <button class="btn small" data-preset="slow" type="button">Slow pulse</button>
+          <button class="btn small" data-preset="fast" type="button">Racing pulse</button>
+          <button class="btn small" data-preset="low" type="button">Low oxygen</button>
+        </div>
+      </div>
+      <div class="tap-zone">
+        <button id="tapPad" class="tap-pad" type="button" aria-label="Virtual touch switch"><b>TOUCH SWITCH</b><small>tap here</small></button>
+        <ul class="gestures">
+          <li><b>1 tap</b> next dashboard page</li>
+          <li><b>2 taps</b> emergency</li>
+          <li><b>3 taps</b> train-stop request (demo only)</li>
+          <li><b>hold 2 s</b> acknowledge emergency</li>
+        </ul>
+        <div class="page-pill" id="pagePill">Dashboard page: Main</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="holo" class="block">
+    <h2>3. See inside</h2>
+    <p class="intro">Drag to rotate. Tap a glowing marker to see what that part does. Switch the alert state to see how the wristband reacts.</p>
+    <div class="holo-controls">
+      <div class="seg" id="modelSeg"><button class="on" data-model="wristband" type="button">Wristband</button><button data-model="cab" type="button">Cab set-up</button></div>
+      <div class="seg" id="alertSeg"><button class="on" data-alert="normal" type="button">Normal</button><button data-alert="warning" type="button">Warning</button><button data-alert="emergency" type="button">Emergency</button></div>
+    </div>
+    <div class="holo-wrap"><canvas id="holoCanvas"></canvas></div>
+    <div class="holo-info" id="holoInfo">
+      <h3 id="holoTitle">Tap a marker</h3>
+      <p id="holoText">Each marker is a real part of the prototype.</p>
+      <p class="holo-state" id="holoState"></p>
+    </div>
+  </section>
+
+  <section id="about" class="block about">
+    <h2>About A.EYE</h2>
+    <p>A.EYE is an independent student research project by Paarth Nirvan in Mumbai. A camera watches a driver's face, a wristband reads pulse and blood oxygen, and a control computer combines both, learns the individual driver and raises graded alerts. When a sensor or link fails it says so with a question mark instead of staying silent.</p>
+    <p><strong>What this page is.</strong> The same decision logic as the real control centre, running in your browser with MediaPipe face tracking. Head pose is a simpler estimate, timers run twice as fast by default, and the wristband values come from the sliders.</p>
+    <p><strong>What it is not.</strong> A certified safety system. The hardware is still being brought up and nothing has been validated with real drivers or vehicles.</p>
+  </section>
+
+</main>
+
+<footer class="foot">A.EYE &middot; student prototype &middot; your camera video never leaves your device</footer>
+
+<div id="emergency" class="emergency" hidden>
+  <div class="em-inner">
+    <h2>EMERGENCY</h2>
+    <p>Raised from the wristband with two taps.</p>
+    <p class="em-help">Press and hold the touch switch for 2 seconds to acknowledge.</p>
+    <button id="emPad" class="tap-pad em" type="button"><b>HOLD 2 s</b></button>
+    <div class="progress"><i id="emProg"></i></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status"></div>
+
+<script src="js/config.js"></script>
+<script src="js/sim-core.js"></script>
+<script src="js/hologram.js"></script>
+<script type="module" src="js/simulator.js"></script>
+</body>
+</html>
