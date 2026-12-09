@@ -1,61 +1,63 @@
-```html
-<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>A.EYE: judge portal</title><link rel="stylesheet" href="css/style.css">
-</head><body>
-<header><b>A.EYE</b><span class="mute">Judge portal</span></header>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11100e">
+<meta name="robots" content="noindex, nofollow">
+<title>A.EYE - Judges' portal</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="judge">
+
+<header class="top">
+  <a class="brand" href="judge.html">A<span>.</span>EYE</a>
+  <span class="chip" id="lockChip">Locked</span>
+</header>
+
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <button class="on" data-tab="try" type="button">Try it</button>
+  <button data-tab="project" type="button">The project <span class="lock">locked</span></button>
+  <button data-tab="plan" type="button">Business plan <span class="lock">locked</span></button>
+  <button data-tab="ask" type="button">Ask A.EYE <span class="lock">locked</span></button>
+  <button data-tab="meet" type="button">Meet us <span class="lock">locked</span></button>
+</nav>
+
 <main>
-  <section id="gate">
-    <h2>Enter the passphrase</h2>
-    <p class="mute">Ask a founder at the booth.</p>
-    <form id="gf" class="chat-form" style="margin-top:12px">
-      <input id="pw" type="password" autocomplete="off" placeholder="passphrase"><button>Unlock</button>
+
+  <div class="gate" id="gate">
+    <h2>Judges and visitors</h2>
+    <p>Scan the big QR code on the board and this page unlocks by itself. Otherwise enter the booth passphrase to open the project explanation, business plan, Q&amp;A assistant and live call.</p>
+    <form id="gateForm" autocomplete="off">
+      <input id="passInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="booth passphrase" aria-label="Booth passphrase">
+      <button class="btn primary" id="gateBtn" type="submit">Unlock</button>
+      <p class="err" id="gateErr" role="alert"></p>
     </form>
-    <p id="gmsg" class="mute" style="margin-top:8px"></p>
-    <p style="margin-top:16px"><a href="index.html" style="color:var(--acc)">Try the public demo instead</a></p>
+    <p class="fine">The phone demo needs no passphrase. Open it in the first tab.</p>
+  </div>
+
+  <section id="tab-try" class="tab on">
+    <iframe class="demo-frame" id="demoFrame" src="index.html?embed=1" allow="camera; autoplay" title="A.EYE phone demo" scrolling="no"></iframe>
   </section>
-  <section id="portal" hidden></section>
+
+  <section id="tab-project" class="tab"><div id="projectBody"><p class="lockmsg">This part is for visitors at the booth. Unlock it above.</p></div></section>
+  <section id="tab-plan" class="tab"><div id="planBody"><p class="lockmsg">This part is for visitors at the booth. Unlock it above.</p></div></section>
+
+  <section id="tab-ask" class="tab">
+    <div class="chat" id="chat">
+      <p class="lockmsg">This part is for visitors at the booth. Unlock it above.</p>
+    </div>
+  </section>
+
+  <section id="tab-meet" class="tab"><div id="meetBody"><p class="lockmsg">This part is for visitors at the booth. Unlock it above.</p></div></section>
+
 </main>
-<script type="module">
-import { decryptJSON } from "./js/crypto-util.js";
-import { mountChat, PUBLIC_KB } from "./js/qa-engine.js";
-const $ = id => document.getElementById(id);
-let fails = 0;
-$("gf").addEventListener("submit", async e => {
-  e.preventDefault();
-  const msg = $("gmsg"), pass = $("pw").value;
-  if (!pass) return;
-  msg.textContent = "Unlocking…";
-  try {
-    const pack = await (await fetch("judge.enc.json", { cache:"no-store" })).json();
-    const data = await decryptJSON(pack, pass);
-    show(data);
-  } catch (err) {
-    fails++; msg.textContent = "Wrong passphrase, or the portal is unavailable.";
-    $("gf").querySelector("button").disabled = true;
-    setTimeout(() => $("gf").querySelector("button").disabled = false, Math.min(2000 * 2 ** fails, 30000));
-  }
-});
-function show(d){
-  $("gate").hidden = true;
-  const p = $("portal"); p.hidden = false;
-  const head = document.createElement("h2"); head.textContent = "A.EYE: judge briefing"; p.append(head);
-  if (d.meetUrl && d.meetUrl.startsWith("https://")){
-    const a = document.createElement("a"); a.className = "btn"; a.href = d.meetUrl; a.target = "_blank"; a.rel = "noopener";
-    a.textContent = "Join a live call with the founders"; p.append(a);
-  }
-  (d.sections || []).forEach(s => {
-    const box = document.createElement("div"); box.className = "sec";
-    const h = document.createElement("h3"); h.textContent = s.title; box.append(h);
-    (s.paras || []).forEach(t => { const q = document.createElement("p"); q.textContent = t; box.append(q); });
-    if (s.bullets){ const ul = document.createElement("ul"); s.bullets.forEach(t => { const li = document.createElement("li"); li.textContent = t; ul.append(li); }); box.append(ul); }
-    p.append(box);
-  });
-  const chat = document.createElement("div"); chat.className = "sec"; p.append(chat);
-  mountChat(chat, [...(d.qa || []), ...PUBLIC_KB], { meetUrl:d.meetUrl, chips:8 });
-  const demo = document.createElement("p"); demo.style.marginTop = "14px";
-  demo.innerHTML = '<a href="index.html" style="color:var(--acc)">Open the live demo</a>'; p.append(demo);
-}
-</script></body></html>
-```
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="js/qa-engine.js"></script>
+<script src="js/crypto-util.js"></script>
+<script src="js/judge-payload.js"></script>
+<script src="js/gate.js"></script>
+</body>
+</html>
